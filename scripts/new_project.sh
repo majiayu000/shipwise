@@ -44,8 +44,14 @@ if [ -e "$target" ]; then
   exit 1
 fi
 
+template="$root/projects/_template"
+if [ ! -f "$template/project.yaml" ] || [ ! -r "$template/project.yaml" ]; then
+  echo "Cannot read scaffold template: $template/project.yaml" >&2
+  exit 1
+fi
+
 mkdir -p "$target"
-cp -R "$root/projects/_template/." "$target/"
+cp -R "$template/." "$target/"
 mkdir -p "$target"/{assets,copy,retros}
 
 perl -0pi -e "s/name: \"\"/name: \"$name\"/" "$target/project.yaml"
