@@ -20,7 +20,35 @@ collect_matches() {
 
 collect_matches -rhoIE --exclude=VARIABLES.md '\{\{[^{}]+\}\}' \
   "$root/templates" "$root/projects/_template" | LC_ALL=C sort -u >"$actual"
-collect_matches -oE '\{\{[^{}]+\}\}' "$contract" | LC_ALL=C sort -u >"$documented"
+# In the contract, a Markdown table's header identifies declaration
+# columns. A source/description or canonical alias target is only a mention.
+LC_ALL=C awk -F '|' '
+function emit(cell) {
+  while (match(cell, /`\{\{[^{}]+\}\}`/)) {
+    print substr(cell, RSTART + 1, RLENGTH - 2)
+    cell = substr(cell, RSTART + RLENGTH)
+  }
+}
+/^[[:space:]]*\|/ {
+  header = 0
+  for (i = 2; i < NF; i++) {
+    title = $i
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", title)
+    if (match(title, /^(Variable|Localized variable|Status variable|Evidence variable|Next-action variable)$/)) {
+      if (!header) {
+        for (j in declarations) delete declarations[j]
+        header = 1
+      }
+      declarations[i] = 1
+    }
+  }
+  if (!header) {
+    for (i = 2; i < NF; i++) if (i in declarations) emit($i)
+  }
+  next
+}
+{ for (j in declarations) delete declarations[j] }
+' "$contract" | LC_ALL=C sort -u >"$documented"
 
 undocumented="$(comm -23 "$actual" "$documented")"
 if [[ -n "$undocumented" ]]; then
