@@ -7,9 +7,20 @@ actual="$(mktemp)"
 documented="$(mktemp)"
 trap 'rm -f "$actual" "$documented"' EXIT
 
-LC_ALL=C grep -rhoIE --exclude=VARIABLES.md '\{\{[^{}]+\}\}' \
+# grep exit 1 means an empty result, not a read failure.
+collect_matches() {
+  local status
+  LC_ALL=C grep "$@" || {
+    status=$?
+    if [[ "$status" -ne 1 ]]; then
+      return "$status"
+    fi
+  }
+}
+
+collect_matches -rhoIE --exclude=VARIABLES.md '\{\{[^{}]+\}\}' \
   "$root/templates" "$root/projects/_template" | LC_ALL=C sort -u >"$actual"
-LC_ALL=C grep -oE '\{\{[^{}]+\}\}' "$contract" | LC_ALL=C sort -u >"$documented"
+collect_matches -oE '\{\{[^{}]+\}\}' "$contract" | LC_ALL=C sort -u >"$documented"
 
 undocumented="$(comm -23 "$actual" "$documented")"
 if [[ -n "$undocumented" ]]; then
