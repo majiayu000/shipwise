@@ -54,8 +54,11 @@ mkdir -p "$target"
 cp -R "$template/." "$target/"
 mkdir -p "$target"/{assets,copy,retros}
 
-perl -0pi -e "s/name: \"\"/name: \"$name\"/" "$target/project.yaml"
-perl -0pi -e "s/archetype: \"\"/archetype: \"$archetype\"/" "$target/project.yaml"
+# Fill only top-level empty fields, not comments or package.name.
+SHIPWISE_NAME="$name" SHIPWISE_ARCHETYPE="$archetype" perl -0pi -e '
+  s/^(name:[ \t]*)(?:""|\x27\x27)(?=[ \t]*(?:\#.*)?\r?$)/$1"$ENV{SHIPWISE_NAME}"/m;
+  s/^(archetype:[ \t]*)(?:""|\x27\x27)(?=[ \t]*(?:\#.*)?\r?$)/$1"$ENV{SHIPWISE_ARCHETYPE}"/m;
+' "$target/project.yaml"
 
 echo "Created $target"
 echo "Next: fill project.yaml, positioning.md, proof.md, readiness-report.md, launch-plan.md, and signals.md"
